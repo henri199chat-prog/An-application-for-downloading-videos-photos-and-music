@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">نزّلها</string>
+    <bool name="rtl">true</bool>
+
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_downloads">التنزيلات</string>
+    <string name="headline">ضع الرابط، والباقي علينا</string>
+    <string name="subhead">فيديو أو موسيقى أو صور، بالجودة التي تختارها.</string>
+    <string name="link_hint">الصق الرابط هنا</string>
+    <string name="paste_go">لصق الرابط</string>
+    <string name="go">عرض خيارات التحميل</string>
+    <string name="clear">مسح</string>
+    <string name="tip_share">أسرع طريقة: في أي تطبيق اضغط «مشاركة» ثم اختر «نزّلها».</string>
+    <string name="analyzing">جارٍ قراءة الرابط…</string>
+    <string name="analyzing_first">أول تشغيل يستغرق وقتاً أطول قليلاً لتجهيز التطبيق.</string>
+    <string name="clipboard_empty">لا يوجد رابط منسوخ. انسخ الرابط أولاً ثم اضغط «لصق الرابط».</string>
+
+    <string name="mode_video">فيديو وصوت</string>
+    <string name="mode_silent">فيديو بلا صوت</string>
+    <string name="mode_audio">موسيقى فقط</string>
+    <string name="mode_images">صور</string>
+    <string name="original_quality">الجودة الأصلية</string>
+    <string name="audio_original">M4A بالجودة الأصلية</string>
+    <string name="best_quality">الأعلى</string>
+    <string name="has_no_sound">هذا الفيديو بلا صوت من مصدره</string>
+    <string name="download">تحميل</string>
+    <string name="download_all">تحميل كل الصور (%1$d)</string>
+    <string name="cover">صورة الغلاف</string>
+    <string name="image_n">صورة %1$d</string>
+    <string name="items_found">وجدنا %1$d عناصر. اختر ما تريد:</string>
+    <string name="back">رجوع</string>
+    <string name="started">بدأ التحميل</string>
+    <string name="view">عرض</string>
+
+    <string name="empty_downloads">لا توجد تنزيلات بعد</string>
+    <string name="empty_downloads_hint">كل ما تحمّله سيظهر هنا، وستجده أيضاً في معرض هاتفك.</string>
+    <string name="state_queued">في الانتظار</string>
+    <string name="state_processing">جارٍ تجهيز الملف…</string>
+    <string name="cancel">إلغاء</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="share">مشاركة</string>
+    <string name="delete">حذف</string>
+    <string name="delete_title">حذف هذا الملف؟</string>
+    <string name="delete_text">سيُحذف «%1$s» من هاتفك نهائياً.</string>
+    <string name="clear_history">مسح السجل</string>
+    <string name="clear_history_text">تُمسح القائمة فقط، وتبقى الملفات في هاتفك.</string>
+    <string name="cannot_open">تعذّر فتح الملف. ربما حُذف من الهاتف.</string>
+    <string name="downloading_count">جارٍ تحميل %1$d ملفات</string>
+    <string name="channel_progress">تقدّم التحميل</string>
+    <string name="channel_done">انتهاء التحميل</string>
+    <string name="notify_done">اكتمل التحميل</string>
+    <string name="notify_failed">لم يكتمل التحميل</string>
+
+    <string name="settings">الإعدادات</string>
+    <string name="engine">محرك التحميل</string>
+    <string name="engine_text">الإصدار %1$s. يتحدّث تلقائياً كل يوم ليواكب تغيّر المواقع.</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="updating">جارٍ التحديث…</string>
+    <string name="update_done">تم تحديث المحرك</string>
+    <string name="update_latest">لديك أحدث إصدار</string>
+    <string name="update_failed">تعذّر التحديث. تحقّق من الإنترنت وحاول مجدداً.</string>
+    <string name="accounts">تسجيلات الدخول</string>
+    <string name="accounts_text">محفوظة في هاتفك فقط، وتُستخدم لتحميل ما يتطلب حساباً.</string>
+    <string name="sign_out">تسجيل الخروج من كل المواقع</string>
+    <string name="where_files">أماكن الحفظ</string>
+    <string name="where_files_text">الفيديو في Movies/Nazzilha، والموسيقى في Music/Nazzilha، والصور في Pictures/Nazzilha.</string>
+    <string name="rights">حمّل فقط ما تملك حق استخدامه.</string>
+
+    <string name="login">تسجيل الدخول إلى الموقع</string>
+    <string name="login_done">تم، أكمل</string>
+    <string name="login_help">سجّل دخولك ثم اضغط «تم، أكمل».</string>
+    <string name="login_none">لم نجد تسجيل دخول بعد. أكمل الدخول أولاً.</string>
+
+    <string name="err_bad_link">هذا ليس رابطاً صحيحاً. انسخ الرابط كاملاً وحاول مجدداً.</string>
+    <string name="err_network">تعذّر الاتصال بالموقع. تحقّق من الإنترنت وحاول مجدداً.</string>
+    <string name="err_login">هذا المحتوى خاص أو يطلب الموقع تسجيل الدخول لعرضه.</string>
+    <string name="err_unavailable">هذا المحتوى محذوف أو غير متاح.</string>
+    <string name="err_geo">هذا المحتوى غير متاح في بلدك.</string>
+    <string name="err_drm">هذا المحتوى محمي من النسخ (DRM) ولا يمكن تحميله.</string>
+    <string name="err_rate">الموقع يرفض الطلبات مؤقتاً. انتظر بضع دقائق ثم حاول مجدداً.</string>
+    <string name="err_live">البث المباشر لا يمكن تحميله قبل انتهائه.</string>
+    <string name="err_nothing">لم نجد فيديو أو صورة أو صوتاً في هذا الرابط.</string>
+    <string name="err_storage">لا توجد مساحة كافية في هاتفك. احذف بعض الملفات ثم حاول مجدداً.</string>
+    <string name="err_interrupted">توقّف التحميل لأن التطبيق أُغلق.</string>
+    <string name="err_unknown">لم ينجح التحميل من هذا الموقع. حاول مجدداً أو حدّث المحرك من الإعدادات.</string>
+    <string name="err_permission">يحتاج التطبيق إذن التخزين ليحفظ الملفات في هاتفك.</string>
+    <string name="details">التفاصيل التقنية</string>
+</resources>
