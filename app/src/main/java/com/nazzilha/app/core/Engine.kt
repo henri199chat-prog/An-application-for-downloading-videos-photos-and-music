@@ -82,10 +82,18 @@ object Engine {
     suspend fun update(): Boolean = updateLock.withLock {
         ensureReady()
         withContext(Dispatchers.IO) {
-            val tag = Updater(Http.client).fetch(version.value) { File(toolsDir, "yt-dlp-$it") }
+            val tag = Updater(Http.client).fetch(version.value) { File(toolsDir, "yt-dlp-$it.src") }
             prefs.edit().putLong("checked", System.currentTimeMillis()).apply()
             if (tag == null) return@withContext false
             val file = File(toolsDir, "yt-dlp-$tag")
+            val source = File(toolsDir, "yt-dlp-$tag.src")
+            val compiler = unpack("compile-${BuildConfig.VERSION_CODE}.py") { context.assets.open("compile_engine.py") }
+            // The official release is plain source; compiled, it reads links 2-3 times faster. It also works as is.
+            if (python(compiler, listOf(source.path, file.path)).code != 0 || python(file, listOf("--version")).code != 0) {
+                file.delete()
+                source.renameTo(file)
+            }
+            source.delete()
             // Only switch if the new engine really starts on this phone.
             val reported = python(file, listOf("--version"))
             if (reported.code != 0) { file.delete(); return@withContext false }

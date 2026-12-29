@@ -3,6 +3,7 @@
 #   res/raw/ytdlp          yt-dlp      (video + audio)
 #   assets/gallery-dl.zip  gallery-dl  (photos)
 # The app also updates yt-dlp by itself on the phone; this only refreshes the starting version.
+# Needs python3.12 and pip.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -24,6 +25,9 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.write(f, rel.as_posix())
 PY
 }
-pack "$tmp/v" "$root/app/src/main/res/raw/ytdlp" yt_dlp
-pack "$tmp/g" "$root/app/src/main/assets/gallery-dl.zip" gallery_dl
+pack "$tmp/v" "$tmp/v.zip" yt_dlp
+pack "$tmp/g" "$tmp/g.zip" gallery_dl
+# Bytecode only loads on the Python version that made it: the app ships Python 3.12.
+python3.12 -I "$root/app/src/main/assets/compile_engine.py" "$tmp/v.zip" "$root/app/src/main/res/raw/ytdlp"
+python3.12 -I "$root/app/src/main/assets/compile_engine.py" "$tmp/g.zip" "$root/app/src/main/assets/gallery-dl.zip"
 ls -l "$root/app/src/main/res/raw/ytdlp" "$root/app/src/main/assets/gallery-dl.zip"
