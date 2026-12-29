@@ -8,6 +8,7 @@ import com.nazzilha.app.core.Http
 import com.nazzilha.app.core.IMAGE_EXTS
 import com.nazzilha.app.core.Links
 import com.nazzilha.app.core.Mode
+import com.nazzilha.app.core.Threads
 import java.io.File
 
 /** Carries out one download from start to a saved file. */
@@ -52,7 +53,8 @@ object Downloader {
                 addAll(listOf("-x", "--audio-format", job.audioFormat ?: "mp3", "--embed-metadata"))
                 job.audioKbps?.let { addAll(listOf("--audio-quality", "${it}K")) }
             } else {
-                addAll(listOf("--merge-output-format", "mp4/mkv"))
+                // Threads pairs VP9 with AAC. Phones play that as MP4, but the engine would choose MKV by itself.
+                addAll(listOf("--merge-output-format", if (Threads.matches(job.url)) "mp4" else "mp4/mkv"))
             }
             val info = job.infoFile?.let(::File)?.takeIf { it.exists() }
             if (info != null) addAll(listOf("--load-info-json", info.path)) else addAll(listOf("--", job.url))

@@ -1,13 +1,17 @@
 package com.nazzilha.app.core
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** Turns a link into a list of things that can be downloaded, trying several methods in turn. */
 object Analyzer {
     suspend fun analyze(url: String): Analysis {
+        if (Threads.matches(url)) return threads(url)
         val probe = Http.probe(url)
         if (probe != null && probe.mime.startsWith("image/")) return directImage(url)
 
@@ -21,9 +25,16 @@ object Analyzer {
         }
     }
 
+    private suspend fun threads(url: String): Analysis {
+        val page = try { Http.open(url, asPage = true) } catch (e: IOException) { throw EngineException(ErrorKind.NETWORK, e.toString()) }
+        val html = page?.html ?: throw EngineException(ErrorKind.UNAVAILABLE, "Threads: the page could not be opened")
+        return withContext(Dispatchers.Default) { Threads.parse(html, page.finalUrl, ::saveInfo) }
+    }
+
+    private fun saveInfo(text: String): String = Engine.newInfoFile().apply { writeText(text) }.path
+
     fun openEntry(parent: Analysis, entry: Entry): Analysis? = entry.embedded?.let { text ->
-        val file = Engine.newInfoFile().apply { writeText(text) }
-        VideoParser.parse(text, parent.pageUrl, file.path, entry.index)
+        VideoParser.parse(text, parent.pageUrl, saveInfo(text), entry.index)
     }
 
     private fun directImage(url: String): Analysis {
@@ -83,8 +94,7 @@ object Analyzer {
         val r = Engine.ytdlp(listOf("-J", "--flat-playlist", "--no-playlist", "-I", "1:100", "--no-warnings", "--", url))
         val text = r.out.trim()
         if (r.code != 0 || !text.startsWith("{")) throw Errors.from(r.err.ifBlank { "no result (${r.code})" })
-        val file = Engine.newInfoFile().apply { writeText(text) }
-        return VideoParser.parse(text, url, file.path)
+        return VideoParser.parse(text, url, saveInfo(text))
     }
 
     private suspend fun photos(url: String): Pair<String?, List<ImageItem>> {

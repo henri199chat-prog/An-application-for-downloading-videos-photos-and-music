@@ -37,20 +37,30 @@ object Http {
     data class Probe(val finalUrl: String, val mime: String, val html: String?)
 
     /** Opens the link once: enough to tell a picture from a page, and to keep the page's HTML for later. */
-    suspend fun probe(url: String): Probe? = withContext(Dispatchers.IO) {
-        try {
-            client.newCall(request(url, null, USER_AGENT)).await().use { r ->
-                if (!r.isSuccessful) return@use null
-                val body = r.body ?: return@use null
-                val mime = body.contentType()?.let { "${it.type}/${it.subtype}" }?.lowercase().orEmpty()
-                val html = if (mime.startsWith("text/html")) {
-                    val source = body.source()
-                    source.request(MAX_HTML)
-                    source.buffer.readString(minOf(source.buffer.size, MAX_HTML), body.contentType()?.charset() ?: Charsets.UTF_8)
-                } else null
-                Probe(r.request.url.toString(), mime, html)
+    suspend fun probe(url: String): Probe? = try { open(url) } catch (_: IOException) { null } catch (_: IllegalArgumentException) { null }
+
+    /** [asPage] says, like a browser does, that a page is being opened; some sites send an empty shell otherwise. */
+    suspend fun open(url: String, asPage: Boolean = false): Probe? = withContext(Dispatchers.IO) {
+        val request = request(url, null, USER_AGENT).newBuilder().apply {
+            if (asPage) {
+                header("Accept", "text/html,application/xhtml+xml")
+                header("Accept-Language", "en-US,en;q=0.9")
+                header("Sec-Fetch-Dest", "document")
+                header("Sec-Fetch-Mode", "navigate")
+                header("Sec-Fetch-Site", "none")
             }
-        } catch (_: IOException) { null } catch (_: IllegalArgumentException) { null }
+        }.build()
+        client.newCall(request).await().use { r ->
+            if (!r.isSuccessful) return@use null
+            val body = r.body ?: return@use null
+            val mime = body.contentType()?.let { "${it.type}/${it.subtype}" }?.lowercase().orEmpty()
+            val html = if (mime.startsWith("text/html")) {
+                val source = body.source()
+                source.request(MAX_HTML)
+                source.buffer.readString(minOf(source.buffer.size, MAX_HTML), body.contentType()?.charset() ?: Charsets.UTF_8)
+            } else null
+            Probe(r.request.url.toString(), mime, html)
+        }
     }
 
     /** Streams [url] to [target] and returns its MIME type. */
@@ -80,5 +90,5 @@ object Http {
             }
         }
 
-    private const val MAX_HTML = 3L * 1024 * 1024
+    private const val MAX_HTML = 6L * 1024 * 1024
 }
