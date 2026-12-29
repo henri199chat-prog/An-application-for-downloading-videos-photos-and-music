@@ -46,8 +46,27 @@ import com.nazzilha.app.download.Downloads
 import com.nazzilha.app.download.Task
 import com.nazzilha.app.download.TaskState
 
+private const val CREDIT = "Instagram: aymen.1303"
+private const val CREDIT_URL = "https://www.instagram.com/aymen.1303"
+
 @Composable
-fun DownloadsScreen(tasks: List<Task>, padding: PaddingValues) {
+fun DownloadsScreen(tasks: List<Task>, padding: PaddingValues) = Box(Modifier.fillMaxSize()) {
+    DownloadList(tasks, padding)
+    val context = LocalContext.current
+    Surface(
+        onClick = { launch(context, Intent(Intent.ACTION_VIEW, Uri.parse(CREDIT_URL))) },
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + 12.dp),
+        shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 2.dp,
+    ) {
+        Text(
+            CREDIT, Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr),
+        )
+    }
+}
+
+@Composable
+private fun DownloadList(tasks: List<Task>, padding: PaddingValues) {
     var deleting by remember { mutableStateOf<Task?>(null) }
     var clearing by remember { mutableStateOf(false) }
 
@@ -64,7 +83,7 @@ fun DownloadsScreen(tasks: List<Task>, padding: PaddingValues) {
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp, padding.calculateTopPadding() + 4.dp, 20.dp, padding.calculateBottomPadding() + 24.dp),
+        contentPadding = PaddingValues(20.dp, padding.calculateTopPadding() + 4.dp, 20.dp, padding.calculateBottomPadding() + 84.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(tasks, key = { it.id }) { TaskRow(it) { deleting = it } }
