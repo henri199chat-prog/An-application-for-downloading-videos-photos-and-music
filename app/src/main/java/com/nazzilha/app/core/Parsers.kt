@@ -160,7 +160,10 @@ object VideoParser {
             )
         }.sortedByDescending { it.quality ?: 0 }
 
-        val audioSource = audio?.id ?: withPicture.filter { it.hasAudio }.maxByOrNull { it.abr }?.id
+        // With no separate sound track, take a small video that still carries good sound instead of the largest one.
+        val withSound = withPicture.filter { it.hasAudio }
+        val audioSource = audio?.id
+            ?: (withSound.filter { (it.quality ?: 0) >= 360 }.minByOrNull { it.size ?: Long.MAX_VALUE } ?: withSound.maxByOrNull { it.tbr })?.id
         val audios = if (audioSource == null) emptyList() else {
             val selector = "$audioSource/ba/b"
             fun size(kbps: Int) = duration?.let { (it * kbps * 125).toLong() }

@@ -35,6 +35,8 @@ class ParsersTest {
         assertTrue(a.videos.all { it.singleFile && it.hasSound })
         assertTrue(a.videos.first().selector.startsWith("hls-1080/"))
         assertEquals(listOf(320, 192, 128, null), a.audios.map { it.kbps })
+        // Music from a combined stream must not pull the whole 1080p file.
+        assertTrue(a.audios.all { it.selector.startsWith("hls-480/") })
     }
 
     @Test fun `portrait video is named by its short side`() {

@@ -3,14 +3,15 @@ package com.nazzilha.app.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,15 +22,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -298,7 +296,8 @@ private fun Badge(text: String, modifier: Modifier) = Text(
 
 @Composable
 private fun ModePicker(modes: List<Mode>, selected: Mode, onSelect: (Mode) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Equal tiles, so every choice is visible without scrolling.
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         modes.forEach { m ->
             val (icon, label) = when (m) {
                 Mode.VIDEO -> R.drawable.ic_video to R.string.mode_video
@@ -306,16 +305,18 @@ private fun ModePicker(modes: List<Mode>, selected: Mode, onSelect: (Mode) -> Un
                 Mode.AUDIO -> R.drawable.ic_music to R.string.mode_audio
                 Mode.IMAGE -> R.drawable.ic_image to R.string.mode_images
             }
-            FilterChip(
-                selected = m == selected, onClick = { onSelect(m) }, modifier = Modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(14.dp),
-                label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
-                leadingIcon = { Icon(painterResource(icon), null, Modifier.size(18.dp)) },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
+            val on = m == selected
+            Surface(
+                selected = on, onClick = { onSelect(m) }, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 72.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            ) {
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 10.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Icon(painterResource(icon), null, Modifier.size(22.dp))
+                    Text(stringResource(label), Modifier.padding(top = 4.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }
