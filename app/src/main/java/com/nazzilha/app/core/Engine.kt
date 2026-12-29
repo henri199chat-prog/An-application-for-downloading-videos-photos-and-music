@@ -53,9 +53,15 @@ object Engine {
             // Old versions are removed only here, when no process can still be reading them.
             toolsDir.listFiles()?.filter { it != ytdlp && it != bundled && it != galleryDl }?.forEach { it.delete() }
             infoDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY }?.forEach { it.delete() }
-            version.value = python(ytdlp, listOf("--version")).out.trim()
+            // Starting Python just to read a version number would slow down every launch, so it is remembered.
+            version.value = prefs.getString(VERSION_OF + ytdlp.name, null)
+                ?: python(ytdlp, listOf("--version")).out.trim().also(::rememberVersion)
             ready = true
         }
+    }
+
+    private fun rememberVersion(value: String) {
+        if (value.isNotEmpty()) prefs.edit().putString(VERSION_OF + ytdlp.name, value).apply()
     }
 
     private fun unpack(name: String, open: () -> java.io.InputStream): File {
@@ -84,7 +90,7 @@ object Engine {
             val reported = python(file, listOf("--version"))
             if (reported.code != 0) { file.delete(); return@withContext false }
             ytdlp = file
-            version.value = reported.out.trim()
+            version.value = reported.out.trim().also(::rememberVersion)
             prefs.edit().putString("file", file.name).putInt("build", BuildConfig.VERSION_CODE).apply()
             true
         }
@@ -176,5 +182,6 @@ object Engine {
 
     fun newInfoFile() = File(infoDir, "${UUID.randomUUID()}.json")
 
+    private const val VERSION_OF = "version:"
     private const val DAY = 24L * 3600 * 1000
 }
