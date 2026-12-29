@@ -12,6 +12,9 @@ fun formatSize(bytes: Long): String = when {
     else -> "${(bytes / 1024).coerceAtLeast(1)} KB"
 }
 
+/** Joins facts on one line. Each is isolated, or Arabic text around "576 KB" would turn it into "KB 576". */
+fun factLine(facts: List<String>): String = facts.joinToString("  ·  ") { "\u2068$it\u2069" }
+
 fun formatTime(sec: Int): String =
     if (sec >= 3600) String.format(Locale.US, "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
     else String.format(Locale.US, "%d:%02d", sec / 60, sec % 60)

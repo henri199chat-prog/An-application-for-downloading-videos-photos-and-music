@@ -44,6 +44,8 @@ object Downloader {
         val args = buildList {
             addAll(listOf("-f", job.selector, "-o", "${dir.path}/media.%(ext)s", "--newline", "--no-mtime", "--no-playlist"))
             addAll(listOf("--retries", "10", "--fragment-retries", "10", "--concurrent-fragments", "4", "--force-overwrites"))
+            // Left to itself the engine shrinks its reads on a slow phone until the download all but stops.
+            addAll(listOf("--no-resize-buffer", "--buffer-size", "64K", "--progress-delta", "0.3"))
             addAll(listOf("--progress-template", "download:$MARK%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.fragment_index)s|%(progress.fragment_count)s"))
             addAll(listOf("-I", "${job.playlistIndex ?: 1}"))
             if (job.mode == Mode.AUDIO) {

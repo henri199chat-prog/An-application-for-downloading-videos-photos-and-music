@@ -142,10 +142,10 @@ private fun Action(icon: Int, label: Int, onClick: () -> Unit) = IconButton(onCl
 private fun status(task: Task): String = when (task.state) {
     TaskState.QUEUED -> stringResource(R.string.state_queued)
     TaskState.PROCESSING -> stringResource(R.string.state_processing)
-    TaskState.RUNNING -> listOfNotNull(
-        task.progress?.let { "${(it * 100).toInt()}%" }, task.bytesPerSecond?.let { "${formatSize(it)}/s" }, task.etaSec?.let(::formatTime),
-    ).joinToString("  ·  ")
-    TaskState.DONE -> listOfNotNull(task.label, task.sizeBytes?.let(::formatSize)).joinToString("  ·  ")
+    TaskState.RUNNING -> factLine(listOfNotNull(
+        task.progress?.let { "${(it * 100).toInt()}%" }, task.bytesPerSecond?.let { "${formatSize(it)}/s" }, task.etaSec?.takeIf { it < 24 * 3600 }?.let(::formatTime),
+    ))
+    TaskState.DONE -> factLine(listOfNotNull(task.label, task.sizeBytes?.let(::formatSize)))
     TaskState.FAILED -> stringResource(errorText(task.error ?: ErrorKind.UNKNOWN))
 }
 

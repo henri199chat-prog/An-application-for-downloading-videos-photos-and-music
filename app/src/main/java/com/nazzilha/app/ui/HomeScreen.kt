@@ -223,10 +223,10 @@ private fun LazyListScope.result(s: HomeState.Ready, mode: Mode, setMode: (Mode)
                 title = name,
                 tag = v.quality?.let(::qualityName).orEmpty().ifEmpty { null },
                 highlight = i == 0 && a.videos.size > 1,
-                detail = listOfNotNull(
+                detail = factLine(listOfNotNull(
                     v.ext.uppercase(), v.fps?.takeIf { it > 30 }?.let { "$it fps" },
                     (if (silent) v.silentSizeBytes else v.sizeBytes)?.let(::formatSize),
-                ).joinToString("  ·  "),
+                )),
                 note = if (!v.hasSound && !silent) stringResource(R.string.has_no_sound) else null,
             ) { onStart { vm.download(a, v, silent, label) } }
         }
