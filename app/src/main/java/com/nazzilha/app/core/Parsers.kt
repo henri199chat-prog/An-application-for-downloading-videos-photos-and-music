@@ -274,6 +274,8 @@ object Errors {
                 t, "video unavailable", "has been removed", "not available", "no longer available", "http error 404", "404 not found",
                 "does not exist", "notfounderror", "been deleted",
             ) -> ErrorKind.UNAVAILABLE
+            // The page has a video but its formats could not be read; unlike "no video in this post", that is a failure.
+            has(t, "no video formats found") -> ErrorKind.UNKNOWN
             has(t, "live event will begin", "premieres in") -> ErrorKind.LIVE
             has(t, "unsupported url", "no video", "no media", "nosuchextractor", "unsupported", "not a valid url") -> ErrorKind.NOTHING_FOUND
             else -> ErrorKind.UNKNOWN

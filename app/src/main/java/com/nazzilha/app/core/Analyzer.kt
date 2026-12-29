@@ -3,6 +3,7 @@ package com.nazzilha.app.core
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 
 /** Turns a link into a list of things that can be downloaded, trying several methods in turn. */
 object Analyzer {
@@ -58,6 +59,8 @@ object Analyzer {
             it.kind in setOf(ErrorKind.LOGIN, ErrorKind.DRM, ErrorKind.GEO, ErrorKind.LIVE, ErrorKind.RATE_LIMIT, ErrorKind.UNAVAILABLE)
         }
         if (firm != null) throw firm
+        // The video engine knows this site but failed: say so rather than offering a logo as if it were the result.
+        (video.exceptionOrNull() as? EngineException)?.let { if (it.kind != ErrorKind.NOTHING_FOUND) throw it }
         probe?.html?.let { html ->
             val (title, found2) = PageParser.parse(html, probe.finalUrl)
             if (found2.isNotEmpty()) {
@@ -67,7 +70,16 @@ object Analyzer {
         throw errors.firstOrNull { it.kind == ErrorKind.NETWORK } ?: errors.firstOrNull() ?: EngineException(ErrorKind.NOTHING_FOUND, "")
     }
 
-    private suspend fun video(url: String): Analysis {
+    /** Sites sometimes refuse one request and accept the next, so an unexplained failure gets a second try. */
+    private suspend fun video(url: String): Analysis = try {
+        videoOnce(url)
+    } catch (e: EngineException) {
+        if (e.kind != ErrorKind.UNKNOWN) throw e
+        delay(1500)
+        videoOnce(url)
+    }
+
+    private suspend fun videoOnce(url: String): Analysis {
         val r = Engine.ytdlp(listOf("-J", "--flat-playlist", "--no-playlist", "-I", "1:100", "--no-warnings", "--", url))
         val text = r.out.trim()
         if (r.code != 0 || !text.startsWith("{")) throw Errors.from(r.err.ifBlank { "no result (${r.code})" })

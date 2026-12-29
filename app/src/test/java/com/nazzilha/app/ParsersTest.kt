@@ -116,6 +116,9 @@ class ParsersTest {
         assertEquals(ErrorKind.RATE_LIMIT, k("ERROR: HTTP Error 429: Too many requests"))
         assertEquals(ErrorKind.NETWORK, k("ERROR: <urlopen error [Errno 7] No address associated with hostname>"))
         assertEquals(ErrorKind.NOTHING_FOUND, k("ERROR: Unsupported URL: https://e.com"))
+        assertEquals(ErrorKind.UNKNOWN, k("ERROR: [youtube] x: No video formats found!; please report this issue"))
+        assertEquals(ErrorKind.NOTHING_FOUND, k("ERROR: [twitter] 1: No video could be found in this tweet"))
+        assertEquals(ErrorKind.UNKNOWN, k("ERROR: [dailymotion] x: Unable to download m3u8 information: HTTP Error 403: Forbidden"))
         assertEquals(ErrorKind.STORAGE, k("OSError: [Errno 28] No space left on device"))
         assertEquals(ErrorKind.UNAVAILABLE, k("ERROR: [youtube] x: Video unavailable"))
     }
