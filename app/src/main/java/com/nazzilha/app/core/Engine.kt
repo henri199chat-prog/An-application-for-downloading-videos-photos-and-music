@@ -152,6 +152,7 @@ object Engine {
                     put("PYTHONUNBUFFERED", "1")
                     put("HOME", context.cacheDir.path)
                     put("TMPDIR", context.cacheDir.path)
+                    putAll(systemProxy())
                 }
             }.start()
         }
@@ -173,6 +174,15 @@ object Engine {
         val code = withContext(Dispatchers.IO) { process.waitFor() }
         killer.cancel()
         Result(code, out, errText)
+    }
+
+    /** Follows the proxy set for the current Wi-Fi network, as every other app does. */
+    private fun systemProxy(): Map<String, String> = buildMap {
+        for (scheme in listOf("http", "https")) {
+            val host = System.getProperty("$scheme.proxyHost")?.takeIf { it.isNotBlank() } ?: continue
+            put("${scheme}_proxy", "http://$host:${System.getProperty("$scheme.proxyPort") ?: "8080"}")
+        }
+        System.getProperty("http.nonProxyHosts")?.let { put("no_proxy", it.replace('|', ',').replace("*.", ".")) }
     }
 
     private fun kill(process: Process) {

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -93,7 +94,9 @@ class MainActivity : ComponentActivity() {
             action()
             scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
-                if (snackbar.showSnackbar(getString(R.string.started), getString(R.string.view)) == SnackbarResult.ActionPerformed) showDownloads = true
+                // With an action the default is to stay until dismissed, so the short duration must be explicit.
+                val result = snackbar.showSnackbar(getString(R.string.started), getString(R.string.view), duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) showDownloads = true
             }
         }
 
