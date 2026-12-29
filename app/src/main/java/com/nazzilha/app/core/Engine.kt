@@ -35,6 +35,7 @@ object Engine {
     private var ready = false
     private lateinit var ytdlp: File
     private lateinit var galleryDl: File
+    private lateinit var openssl: File
 
     val version = MutableStateFlow("")
 
@@ -46,12 +47,13 @@ object Engine {
             toolsDir.mkdirs()
             val build = BuildConfig.VERSION_CODE
             galleryDl = unpack("gallery-dl-$build.zip") { context.assets.open("gallery-dl.zip") }
+            openssl = unpack("openssl-$build.cnf") { context.assets.open("openssl.cnf") }
             val bundled = unpack("yt-dlp-bundled-$build") { context.resources.openRawResource(R.raw.ytdlp) }
             val updated = prefs.getString("file", null)?.let { File(toolsDir, it) }
                 ?.takeIf { it.exists() && prefs.getInt("build", 0) == build }
             ytdlp = updated ?: bundled
             // Old versions are removed only here, when no process can still be reading them.
-            toolsDir.listFiles()?.filter { it != ytdlp && it != bundled && it != galleryDl }?.forEach { it.delete() }
+            toolsDir.listFiles()?.filter { it != ytdlp && it != bundled && it != galleryDl && it != openssl }?.forEach { it.delete() }
             infoDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > DAY }?.forEach { it.delete() }
             // Starting Python just to read a version number would slow down every launch, so it is remembered.
             version.value = prefs.getString(VERSION_OF + ytdlp.name, null)
@@ -146,6 +148,7 @@ object Engine {
                 environment().apply {
                     put("LD_LIBRARY_PATH", "$python/lib:" + File(packages, "ffmpeg/usr/lib").path)
                     put("SSL_CERT_FILE", "$python/etc/tls/cert.pem")
+                    put("OPENSSL_CONF", openssl.path)
                     put("PATH", System.getenv("PATH").orEmpty() + ":" + binDir.path)
                     put("PYTHONHOME", python)
                     put("PYTHONUTF8", "1")

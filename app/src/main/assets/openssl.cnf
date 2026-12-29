@@ -1,0 +1,13 @@
+# OpenSSL's usual desktop settings. The bundled build also offers SHA-1 signatures and certificate
+# compression; some sites then hide the higher resolutions or refuse the request (seen on Dailymotion).
+openssl_conf = init
+
+[init]
+ssl_conf = ssl
+
+[ssl]
+system_default = defaults
+
+[defaults]
+Options = -RxCertificateCompression,-TxCertificateCompression
+SignatureAlgorithms = ?mldsa65:?mldsa87:?mldsa44:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
