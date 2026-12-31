@@ -103,7 +103,7 @@ fun HomeScreen(vm: HomeViewModel, padding: PaddingValues, onPaste: () -> Unit, o
             HomeState.Idle -> item(key = "tip") { ShareTip() }
             is HomeState.Loading -> item(key = "loading") { Loading(s.page) }
             is HomeState.Failed -> item(key = "error") { Failure(s, onRetry = { vm.submit(s.url) }, onLogin = { onLogin(s.url) }, onBrowse = { onBrowse(s.url) }) }
-            is HomeState.Ready -> result(s, mode, { mode = it }, vm, onStart)
+            is HomeState.Ready -> result(s, mode, { mode = it }, vm, onStart, onBrowse)
         }
     }
 }
@@ -212,7 +212,7 @@ private fun Failure(s: HomeState.Failed, onRetry: () -> Unit, onLogin: () -> Uni
     }
 }
 
-private fun LazyListScope.result(s: HomeState.Ready, mode: Mode, setMode: (Mode) -> Unit, vm: HomeViewModel, onStart: Starter) {
+private fun LazyListScope.result(s: HomeState.Ready, mode: Mode, setMode: (Mode) -> Unit, vm: HomeViewModel, onStart: Starter, onBrowse: (String) -> Unit) {
     val a = s.analysis
     item(key = "header") { Header(a, s.parent != null) { vm.back() } }
     if (s.searching) item(key = "searching") {
@@ -227,6 +227,14 @@ private fun LazyListScope.result(s: HomeState.Ready, mode: Mode, setMode: (Mode)
             Text(stringResource(R.string.items_found, a.entries.size), Modifier.padding(top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
         }
         itemsIndexed(a.entries, key = { _, e -> "e${e.index}" }) { _, e -> EntryRow(e) { vm.openEntry(a, e) } }
+    }
+
+    // The page may hold a video that would not start by itself.
+    if (a.onlyPictures && !s.searching) item(key = "browse") {
+        Column(Modifier.padding(top = 14.dp)) {
+            Text(stringResource(R.string.browser_offer), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton({ onBrowse(a.pageUrl) }, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.browser_open)) }
+        }
     }
 
     val modes = buildList {

@@ -17,6 +17,17 @@ class Page(val url: String, val title: String?, val image: String?, val userAgen
 
 /** Recognises media files among the links of a page, for sites that neither engine knows. */
 object MediaLinks {
+    /** The file type by its first bytes, for sites whose video addresses do not name one. */
+    fun containerOf(head: ByteArray): String {
+        fun at(offset: Int, text: String) = head.size >= offset + text.length && text.indices.all { head[offset + it] == text[it].code.toByte() }
+        return when {
+            at(0, "\u001a\u0045\u00df\u00a3") -> "webm"
+            at(0, "FLV") -> "flv"
+            at(0, "G") && !at(4, "ftyp") -> "ts"
+            else -> "mp4"
+        }
+    }
+
     private val video = setOf("mp4", "m4v", "webm", "mov", "mkv", "3gp", "flv")
     private val audio = setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "wav", "flac")
     private val ads = listOf(

@@ -96,7 +96,8 @@ object VideoParser {
 
     private class Format(o: JsonObject, duration: Double?) {
         val id = o.str("format_id").orEmpty()
-        val ext = o.str("ext").orEmpty().lowercase()
+        /** An address without a file type is nearly always MP4; the finished file is named by what is in it. */
+        val ext = o.str("ext").orEmpty().lowercase().let { if (it == "unknown_video") "mp4" else it }
         val width = o.int("width")
         val height = o.int("height")
         private val vcodec = o.str("vcodec")

@@ -20,6 +20,13 @@ class MediaLinksTest {
         assertEquals(Kind.AUDIO, MediaLinks.kindOf("https://cdn.site.com/song.mp3"))
     }
 
+    @Test fun namesFilesByTheirContent() {
+        assertEquals("mp4", MediaLinks.containerOf(byteArrayOf(0, 0, 0, 0x20) + "ftypisom".toByteArray()))
+        assertEquals("webm", MediaLinks.containerOf(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 1, 0, 0, 0)))
+        assertEquals("ts", MediaLinks.containerOf(byteArrayOf(0x47, 0x40, 0, 0x10, 0, 0, 0, 0)))
+        assertEquals("mp4", MediaLinks.containerOf(ByteArray(0)))
+    }
+
     @Test fun ignoresPiecesAdsAndPages() {
         for (u in listOf(
             "https://cdn.site.com/v/seg-12.ts", "https://cdn.site.com/v/chunk_3.m4s", "https://cdn.site.com/v/init.mp4",

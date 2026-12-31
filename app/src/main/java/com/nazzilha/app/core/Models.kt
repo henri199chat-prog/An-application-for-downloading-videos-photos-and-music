@@ -22,6 +22,8 @@ data class Analysis(
     val playlistIndex: Int? = null,
     /** The page a media file was found in, when the site only hands it out to visitors of that page. */
     val referer: String? = null,
+    /** Pictures taken from a page no engine knows; a video in it may have been missed. */
+    val onlyPictures: Boolean = false,
 ) {
     val isEmpty get() = videos.isEmpty() && audios.isEmpty() && images.isEmpty() && entries.isEmpty()
 }

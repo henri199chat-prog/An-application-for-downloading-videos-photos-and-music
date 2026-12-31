@@ -55,7 +55,7 @@ object Analyzer {
         }
         // A site asking for sign-in would only offer its own logo as a "picture".
         val pictures = if (error.kind == ErrorKind.NOTHING_FOUND && images.isNotEmpty()) {
-            Analysis(url, title ?: Links.host(url).orEmpty(), Links.host(url), images.first().url, images = images)
+            Analysis(url, title ?: Links.host(url).orEmpty(), Links.host(url), images.first().url, images = images, onlyPictures = true)
         } else null
         pictures?.let(show)
 

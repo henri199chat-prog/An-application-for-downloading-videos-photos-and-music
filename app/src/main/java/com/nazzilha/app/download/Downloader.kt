@@ -8,6 +8,7 @@ import com.nazzilha.app.core.Errors
 import com.nazzilha.app.core.Http
 import com.nazzilha.app.core.IMAGE_EXTS
 import com.nazzilha.app.core.Links
+import com.nazzilha.app.core.MediaLinks
 import com.nazzilha.app.core.Mode
 import com.nazzilha.app.core.Threads
 import java.io.File
@@ -80,7 +81,11 @@ object Downloader {
         }
         val file = dir.listFiles()?.filter { it.name.startsWith("media.") && it.extension !in setOf("part", "ytdl", "temp") }?.maxByOrNull { it.length() }
         if (result.code != 0 || file == null || file.length() == 0L) throw Errors.from(result.err.ifBlank { "download failed (${result.code})" })
-        return if (job.mode == Mode.VIDEO_SILENT) stripSound(file, update) else file
+        val named = if (file.extension == "unknown_video") {
+            val head = file.inputStream().use { s -> ByteArray(12).let { it.copyOf(s.read(it).coerceAtLeast(0)) } }
+            File(dir, "media.${MediaLinks.containerOf(head)}").also { file.renameTo(it) }
+        } else file
+        return if (job.mode == Mode.VIDEO_SILENT) stripSound(named, update) else named
     }
 
     private suspend fun stripSound(file: File, update: ((Task) -> Task) -> Unit): File {
