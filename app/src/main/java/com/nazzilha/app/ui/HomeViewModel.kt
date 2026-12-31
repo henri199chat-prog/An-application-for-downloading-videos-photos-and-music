@@ -44,6 +44,8 @@ class HomeViewModel : ViewModel() {
     private var work: kotlinx.coroutines.Job? = null
     /** The connection was lost with the app off screen; phones cut it there. Worth another try on return. */
     private var retryOnReturn = false
+    /** A page was searched with the app off screen, where players often refuse to start. */
+    private var searchedHidden = false
 
     fun reset() {
         work?.cancel()
@@ -98,6 +100,7 @@ class HomeViewModel : ViewModel() {
             _state.update { if (it is HomeState.Loading) HomeState.Loading(watcher) else it }
             watcher.find(url, limitMs)
         } finally {
+            if (!App.instance.visible) searchedHidden = true
             _state.update { if (it is HomeState.Loading) HomeState.Loading() else it }
             // The screen lets go of the view in its next frame.
             watcher.view.postDelayed({ watcher.close() }, 500)
@@ -120,6 +123,7 @@ class HomeViewModel : ViewModel() {
     private fun launchWork(url: String, block: suspend () -> HomeState) {
         work?.cancel()
         _state.value = HomeState.Loading()
+        searchedHidden = false
         work = viewModelScope.launch {
             val result = try {
                 block()
@@ -131,7 +135,7 @@ class HomeViewModel : ViewModel() {
             }
             _state.value = result
             if (!App.instance.visible) {
-                retryOnReturn = (result as? HomeState.Failed)?.kind == ErrorKind.NETWORK
+                retryOnReturn = result is HomeState.Failed && (result.kind == ErrorKind.NETWORK || searchedHidden)
                 if (!retryOnReturn) runCatching { Notifications.ready(App.instance, (result as? HomeState.Ready)?.analysis?.title) }
             }
             Keeper.reading.value = false

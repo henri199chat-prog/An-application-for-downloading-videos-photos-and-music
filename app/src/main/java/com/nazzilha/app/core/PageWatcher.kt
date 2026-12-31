@@ -99,10 +99,12 @@ class PageWatcher(context: Context, private val guided: Boolean) {
         var first = 0L
         var ready = 0L
         var taps = 0
-        while (!gone && SystemClock.elapsedRealtime() - start < limitMs) {
+        var now = start
+        // A page that opened late, on a slow phone or connection, still gets its player touched.
+        while (!gone && (now - start < limitMs || (ready != 0L && now - start < limitMs + 12_000))) {
             delay(400)
             inspect(play = true)
-            val now = SystemClock.elapsedRealtime()
+            now = SystemClock.elapsedRealtime()
             // A moment more, so the full list of qualities and the player's size are known too.
             if (first == 0L && seen.value.isNotEmpty()) first = now
             if (first != 0L && now - first > 1200) break

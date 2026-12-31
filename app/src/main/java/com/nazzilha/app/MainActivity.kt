@@ -63,15 +63,16 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { Root() } }
     }
 
-    override fun onStart() {
-        super.onStart()
+    override fun onResume() {
+        super.onResume()
         App.instance.setVisible(true)
         vm.onReturn()
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Still in time: once the app is off screen, Android may no longer let it start its service.
+        // Android reports the app as stopped only seconds later, and may then no longer let it start its service.
+        App.instance.setVisible(false)
         vm.onLeave()
     }
 
