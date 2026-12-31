@@ -34,10 +34,16 @@ object Http {
         })
     }
 
-    data class Probe(val finalUrl: String, val mime: String, val html: String?)
+    class Probe(val finalUrl: String, val mime: String, val html: String?)
 
-    /** Opens the link once: enough to tell a picture from a page, and to keep the page's HTML for later. */
-    suspend fun probe(url: String): Probe? = try { open(url) } catch (_: IOException) { null } catch (_: IllegalArgumentException) { null }
+    /** Asks what kind of file is behind [url], without reading it. Null when that cannot be told. */
+    suspend fun mime(url: String): String? = try {
+        withContext(Dispatchers.IO) {
+            client.newCall(request(url, null, USER_AGENT)).await().use { r ->
+                r.body?.contentType()?.takeIf { r.isSuccessful }?.let { "${it.type}/${it.subtype}" }?.lowercase()
+            }
+        }
+    } catch (_: IOException) { null } catch (_: IllegalArgumentException) { null }
 
     /** [asPage] says, like a browser does, that a page is being opened; some sites send an empty shell otherwise. */
     suspend fun open(url: String, asPage: Boolean = false): Probe? = withContext(Dispatchers.IO) {

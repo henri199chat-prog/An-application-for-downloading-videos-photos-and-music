@@ -39,9 +39,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nazzilha.app.core.Analyzer
 import com.nazzilha.app.core.Links
 import com.nazzilha.app.download.Downloads
 import com.nazzilha.app.ui.AppTheme
+import com.nazzilha.app.ui.BrowserScreen
 import com.nazzilha.app.ui.DownloadsScreen
 import com.nazzilha.app.ui.HomeScreen
 import com.nazzilha.app.ui.HomeState
@@ -61,6 +63,24 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { Root() } }
     }
 
+    override fun onStart() {
+        super.onStart()
+        App.instance.setVisible(true)
+        vm.onReturn()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Still in time: once the app is off screen, Android may no longer let it start its service.
+        vm.onLeave()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        App.instance.setVisible(false)
+        if (!isChangingConfigurations) vm.onLeave()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -72,6 +92,7 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_SEND) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.let { showDownloads = false; vm.submit(it) }
         } else if (intent.getBooleanExtra(SHOW_DOWNLOADS, false)) showDownloads = true
+        else if (intent.getBooleanExtra(SHOW_HOME, false)) showDownloads = false
     }
 
     private fun clipboardLink(): String? {
@@ -88,6 +109,7 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var settings by rememberSaveable { mutableStateOf(false) }
         var login by rememberSaveable { mutableStateOf<String?>(null) }
+        var browse by rememberSaveable { mutableStateOf<String?>(null) }
         var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
 
         fun begin(action: () -> Unit) {
@@ -118,7 +140,11 @@ class MainActivity : ComponentActivity() {
         }
 
         login?.let { url ->
-            LoginScreen(url, onClose = { login = null }) { login = null; vm.submit(url) }
+            LoginScreen(url, onClose = { login = null }) { login = null; Analyzer.forget(); vm.submit(url) }
+            return
+        }
+        browse?.let { url ->
+            BrowserScreen(url, onClose = { browse = null }) { page -> browse = null; vm.pick(page, url) }
             return
         }
 
@@ -157,6 +183,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onStart = start,
                 onLogin = { login = it },
+                onBrowse = { browse = it },
             )
         }
         if (settings) SettingsSheet { settings = false }
@@ -164,5 +191,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val SHOW_DOWNLOADS = "show_downloads"
+        const val SHOW_HOME = "show_home"
     }
 }

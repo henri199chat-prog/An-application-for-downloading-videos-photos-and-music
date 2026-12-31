@@ -86,4 +86,20 @@
     <string name="err_unknown">لم ينجح التحميل من هذا الموقع. حاول مجدداً أو حدّث المحرك من الإعدادات.</string>
     <string name="err_permission">يحتاج التطبيق إذن التخزين ليحفظ الملفات في هاتفك.</string>
     <string name="details">التفاصيل التقنية</string>
+
+    <string name="analyzing_page">نبحث عن الفيديو داخل الصفحة…</string>
+    <string name="searching_more">نبحث عن المزيد…</string>
+    <string name="browser_offer">جرّب فتح الصفحة هنا وتشغيل الفيديو، وسيلتقطه التطبيق.</string>
+    <string name="browser_open">فتح الصفحة</string>
+    <string name="browser_help">شغّل الفيديو أو الصوت الذي تريده، ثم اضغط «تحميل» في الأسفل.</string>
+    <string name="browser_waiting">لم يظهر فيديو بعد</string>
+    <string name="browser_take">تحميل</string>
+    <string name="state_waiting">في انتظار الإنترنت، وسيكمل وحده</string>
+    <string name="notify_ready">الرابط جاهز، اختر الجودة</string>
+    <string name="notify_not_read">لم ننجح في قراءة الرابط</string>
+    <string name="hint_notifications">إشعارات التطبيق متوقفة، لذلك لا يظهر التحميل أعلى الشاشة.</string>
+    <string name="hint_notifications_do">تشغيل الإشعارات</string>
+    <string name="hint_battery">اسمح للتطبيق بالعمل في الخلفية، حتى لا يوقف الهاتف التحميل بعد خروجك.</string>
+    <string name="hint_battery_do">السماح</string>
+    <string name="not_now">ليس الآن</string>
 </resources>

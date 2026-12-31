@@ -86,4 +86,20 @@
     <string name="err_unknown">Couldn\'t download from this site. Try again, or update the engine in Settings.</string>
     <string name="err_permission">The app needs storage permission to save files to your phone.</string>
     <string name="details">Technical details</string>
+
+    <string name="analyzing_page">Looking for the video inside the page…</string>
+    <string name="searching_more">Looking for more…</string>
+    <string name="browser_offer">Try opening the page here and playing the video. The app will pick it up.</string>
+    <string name="browser_open">Open the page</string>
+    <string name="browser_help">Play the video or sound you want, then tap “Download” below.</string>
+    <string name="browser_waiting">No video yet</string>
+    <string name="browser_take">Download</string>
+    <string name="state_waiting">Waiting for internet, will continue by itself</string>
+    <string name="notify_ready">Link ready, choose a quality</string>
+    <string name="notify_not_read">The link could not be read</string>
+    <string name="hint_notifications">Notifications are off, so downloads do not show at the top of the screen.</string>
+    <string name="hint_notifications_do">Turn on notifications</string>
+    <string name="hint_battery">Let the app work in the background, so the phone does not stop a download after you leave.</string>
+    <string name="hint_battery_do">Allow</string>
+    <string name="not_now">Not now</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.nazzilha.app.ui
 
+import android.view.ViewGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.network.NetworkHeaders
@@ -67,16 +69,18 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.nazzilha.app.R
 import com.nazzilha.app.core.Analysis
+import com.nazzilha.app.core.Engine
 import com.nazzilha.app.core.Entry
 import com.nazzilha.app.core.ErrorKind
 import com.nazzilha.app.core.Http
 import com.nazzilha.app.core.Mode
+import com.nazzilha.app.core.PageWatcher
 
 /** Runs an action that starts a download, after any permission it needs. */
 typealias Starter = (() -> Unit) -> Unit
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, padding: PaddingValues, onPaste: () -> Unit, onStart: Starter, onLogin: (String) -> Unit) {
+fun HomeScreen(vm: HomeViewModel, padding: PaddingValues, onPaste: () -> Unit, onStart: Starter, onLogin: (String) -> Unit, onBrowse: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val analysis = (state as? HomeState.Ready)?.analysis
     var mode by rememberSaveable(analysis?.pageUrl, analysis?.playlistIndex) { mutableStateOf(analysis?.let(::firstMode) ?: Mode.VIDEO) }
@@ -97,8 +101,8 @@ fun HomeScreen(vm: HomeViewModel, padding: PaddingValues, onPaste: () -> Unit, o
         item(key = "link") { LinkBox(vm, state is HomeState.Loading, onPaste) }
         when (val s = state) {
             HomeState.Idle -> item(key = "tip") { ShareTip() }
-            HomeState.Loading -> item(key = "loading") { Loading() }
-            is HomeState.Failed -> item(key = "error") { Failure(s, onRetry = { vm.submit(s.url) }, onLogin = { onLogin(s.url) }) }
+            is HomeState.Loading -> item(key = "loading") { Loading(s.page) }
+            is HomeState.Failed -> item(key = "error") { Failure(s, onRetry = { vm.submit(s.url) }, onLogin = { onLogin(s.url) }, onBrowse = { onBrowse(s.url) }) }
             is HomeState.Ready -> result(s, mode, { mode = it }, vm, onStart)
         }
     }
@@ -119,7 +123,7 @@ private fun LinkBox(vm: HomeViewModel, loading: Boolean, onPaste: () -> Unit) {
     val submit = { focus.clearFocus(); vm.submit() }
     Column {
         OutlinedTextField(
-            value = text, onValueChange = { vm.text.value = it },
+            value = text, onValueChange = vm::edit,
             modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp),
             placeholder = { Text(stringResource(R.string.link_hint)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_link), null) },
@@ -163,12 +167,17 @@ private fun ShareTip() {
 }
 
 @Composable
-private fun Loading() {
-    val version by com.nazzilha.app.core.Engine.version.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(top = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Loading(page: PageWatcher?) {
+    val prepared by Engine.prepared.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth().padding(top = if (page == null) 56.dp else 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
-        Text(stringResource(R.string.analyzing), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
-        if (version.isEmpty()) Text(
+        Text(stringResource(if (page == null) R.string.analyzing else R.string.analyzing_page), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
+        // On screen and in full view, as many players load nothing while they are hidden.
+        if (page != null) AndroidView(
+            { page.view.apply { (parent as? ViewGroup)?.removeView(this) } },
+            Modifier.fillMaxWidth().padding(top = 20.dp).height(320.dp).clip(RoundedCornerShape(20.dp)),
+        )
+        if (!prepared) Text(
             stringResource(R.string.analyzing_first), Modifier.padding(top = 4.dp), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -176,7 +185,7 @@ private fun Loading() {
 }
 
 @Composable
-private fun Failure(s: HomeState.Failed, onRetry: () -> Unit, onLogin: () -> Unit) {
+private fun Failure(s: HomeState.Failed, onRetry: () -> Unit, onLogin: () -> Unit, onBrowse: () -> Unit) {
     var details by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxWidth().padding(top = 20.dp), RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(20.dp)) {
@@ -184,6 +193,13 @@ private fun Failure(s: HomeState.Failed, onRetry: () -> Unit, onLogin: () -> Uni
             if (s.kind != ErrorKind.BAD_LINK) Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.kind == ErrorKind.LOGIN) Button(onLogin) { Text(stringResource(R.string.login)) }
                 OutlinedButton(onRetry) { Text(stringResource(R.string.retry)) }
+            }
+            if (s.kind in setOf(ErrorKind.NOTHING_FOUND, ErrorKind.UNKNOWN, ErrorKind.LOGIN, ErrorKind.RATE_LIMIT)) {
+                Text(
+                    stringResource(R.string.browser_offer), Modifier.padding(top = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Button(onBrowse, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.browser_open)) }
             }
             if (s.detail.isNotBlank()) {
                 TextButton({ details = !details }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.details)) }
@@ -199,6 +215,12 @@ private fun Failure(s: HomeState.Failed, onRetry: () -> Unit, onLogin: () -> Uni
 private fun LazyListScope.result(s: HomeState.Ready, mode: Mode, setMode: (Mode) -> Unit, vm: HomeViewModel, onStart: Starter) {
     val a = s.analysis
     item(key = "header") { Header(a, s.parent != null) { vm.back() } }
+    if (s.searching) item(key = "searching") {
+        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.secondary, strokeWidth = 2.dp)
+            Text(stringResource(R.string.searching_more), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 
     if (a.entries.isNotEmpty()) {
         item(key = "count") {

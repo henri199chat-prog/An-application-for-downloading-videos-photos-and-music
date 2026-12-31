@@ -2,6 +2,7 @@ package com.nazzilha.app.download
 
 import android.net.Uri
 import com.nazzilha.app.App
+import com.nazzilha.app.core.Cookies
 import com.nazzilha.app.core.Engine
 import com.nazzilha.app.core.Errors
 import com.nazzilha.app.core.Http
@@ -15,8 +16,9 @@ import java.io.File
 object Downloader {
     class Done(val uri: Uri, val mime: String, val size: Long)
 
-    suspend fun run(task: Task, dir: File, update: ((Task) -> Task) -> Unit): Done {
-        val file = if (task.job.mode == Mode.IMAGE) image(task, dir, update) else media(task, dir, update)
+    /** [fresh] reads the page again instead of using the file links found earlier. */
+    suspend fun run(task: Task, dir: File, fresh: Boolean, update: ((Task) -> Task) -> Unit): Done {
+        val file = if (task.job.mode == Mode.IMAGE) image(task, dir, update) else media(task, dir, fresh, update)
         update { it.copy(state = TaskState.PROCESSING, bytesPerSecond = null, etaSec = null) }
         val mime = MediaSaver.mimeOf(file, task.job.mode)
         val uri = MediaSaver.save(App.instance, file, task.title, mime)
@@ -40,11 +42,11 @@ object Downloader {
         return File(dir, "image.$ext").also { raw.renameTo(it) }
     }
 
-    private suspend fun media(task: Task, dir: File, update: ((Task) -> Task) -> Unit): File {
+    private suspend fun media(task: Task, dir: File, fresh: Boolean, update: ((Task) -> Task) -> Unit): File {
         val job = task.job
         val args = buildList {
             addAll(listOf("-f", job.selector, "-o", "${dir.path}/media.%(ext)s", "--newline", "--no-mtime", "--no-playlist"))
-            addAll(listOf("--retries", "10", "--fragment-retries", "10", "--concurrent-fragments", "4", "--force-overwrites"))
+            addAll(listOf("--retries", "10", "--fragment-retries", "10", "--concurrent-fragments", "8", "--continue"))
             // Left to itself the engine shrinks its reads on a slow phone until the download all but stops.
             addAll(listOf("--no-resize-buffer", "--buffer-size", "64K", "--progress-delta", "0.3"))
             addAll(listOf("--progress-template", "download:$MARK%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.fragment_index)s|%(progress.fragment_count)s"))
@@ -56,13 +58,15 @@ object Downloader {
                 // Threads pairs VP9 with AAC. Phones play that as MP4, but the engine would choose MKV by itself.
                 addAll(listOf("--merge-output-format", if (Threads.matches(job.url)) "mp4" else "mp4/mkv"))
             }
-            val info = job.infoFile?.let(::File)?.takeIf { it.exists() }
+            job.referer?.let { addAll(listOf("--referer", it)) }
+            // Threads links can only be read by the app itself, so there the earlier result is all there is.
+            val info = job.infoFile?.let(::File)?.takeIf { it.exists() && (!fresh || Threads.matches(job.url)) }
             if (info != null) addAll(listOf("--load-info-json", info.path)) else addAll(listOf("--", job.url))
         }
 
         val meter = ProgressMeter(job.twoStreams)
         var last = 0L
-        val result = Engine.ytdlp(args) { line ->
+        val result = Engine.ytdlp(args, job.referer?.let { Cookies.linesFor(job.url) }.orEmpty()) { line ->
             if (line.startsWith(MARK)) {
                 val p = meter.read(line.removePrefix(MARK))
                 val now = System.currentTimeMillis()

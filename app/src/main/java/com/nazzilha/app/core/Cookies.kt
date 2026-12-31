@@ -28,9 +28,22 @@ object Cookies {
         return true
     }
 
-    /** The engines rewrite the cookie file they are given, so each run gets its own copy. */
-    fun <T> copyFor(dir: File, block: (File) -> T): T? =
-        if (!exists) null else block(File.createTempFile("cookies", ".txt", dir).also { file.copyTo(it, overwrite = true) })
+    /** Cookies the in-app browser holds for [url], as cookie file lines; some sites hand out files only with them. */
+    fun linesFor(url: String): List<String> {
+        val host = Links.host(url) ?: return emptyList()
+        val raw = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull() ?: return emptyList()
+        val expiry = System.currentTimeMillis() / 1000 + 24L * 3600
+        return raw.split("; ").filter { '=' in it }.map {
+            listOf(host, "FALSE", "/", "FALSE", "$expiry", it.substringBefore('='), it.substringAfter('=')).joinToString("\t")
+        }
+    }
+
+    /** The engines rewrite the cookie file they are given, so each run gets its own copy. Null when there are no cookies. */
+    fun copyFor(dir: File, extra: List<String> = emptyList()): File? {
+        if (!exists && extra.isEmpty()) return null
+        val own = if (exists) file.readText() else "# Netscape HTTP Cookie File\n"
+        return File.createTempFile("cookies", ".txt", dir).apply { writeText(own + extra.joinToString("") { it + "\n" }) }
+    }
 
     fun clear() {
         file.delete(); agentFile.delete()

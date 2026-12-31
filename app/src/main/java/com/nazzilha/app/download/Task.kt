@@ -18,6 +18,7 @@ data class Job(
     val audioFormat: String? = null,
     val audioKbps: Int? = null,
     val twoStreams: Boolean = false,
+    /** For pictures, and for media found inside a page: the page that shows it. */
     val referer: String? = null,
 )
 
@@ -39,6 +40,11 @@ data class Task(
     val sizeBytes: Long? = null,
     val error: ErrorKind? = null,
     val errorDetail: String? = null,
+    /** No internet right now; the download goes on by itself once it is back. */
+    val waiting: Boolean = false,
+    /** How often the download was begun without getting any further than [begunAt]; stops an endless loop. */
+    val begun: Int = 0,
+    val begunAt: Float = 0f,
 ) {
     val active get() = state == TaskState.QUEUED || state == TaskState.RUNNING || state == TaskState.PROCESSING
 }

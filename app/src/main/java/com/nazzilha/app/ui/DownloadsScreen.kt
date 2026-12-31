@@ -1,9 +1,13 @@
 package com.nazzilha.app.ui
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nazzilha.app.R
 import com.nazzilha.app.core.ErrorKind
 import com.nazzilha.app.download.Downloads
@@ -86,6 +93,7 @@ private fun DownloadList(tasks: List<Task>, padding: PaddingValues) {
         contentPadding = PaddingValues(20.dp, padding.calculateTopPadding() + 4.dp, 20.dp, padding.calculateBottomPadding() + 84.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item(key = "permissions") { BackgroundHints() }
         items(tasks, key = { it.id }) { TaskRow(it) { deleting = it } }
         if (tasks.any { !it.active }) item { TextButton({ clearing = true }) { Text(stringResource(R.string.clear_history)) } }
     }
@@ -106,6 +114,44 @@ private fun DownloadList(tasks: List<Task>, padding: PaddingValues) {
         confirmButton = { TextButton({ Downloads.clearFinished(); clearing = false }) { Text(stringResource(R.string.clear_history)) } },
         dismissButton = { TextButton({ clearing = false }) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Offers the two phone settings that decide whether a download is seen, and survives, outside the app. */
+@SuppressLint("BatteryLife") // Long downloads are what this app is for, and the person decides.
+@Composable
+private fun BackgroundHints() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("hints", Context.MODE_PRIVATE) }
+    var notify by remember { mutableStateOf(true) }
+    var unrestricted by remember { mutableStateOf(true) }
+    var dismissed by remember { mutableStateOf(prefs.getBoolean("battery", false)) }
+    LifecycleResumeEffect(Unit) {
+        notify = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        unrestricted = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        onPauseOrDispose { }
+    }
+    val app = Uri.parse("package:${context.packageName}")
+    if (!notify) Hint(R.string.hint_notifications, R.string.hint_notifications_do, null) {
+        launch(
+            context, if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app),
+        )
+    } else if (!unrestricted && !dismissed) Hint(
+        R.string.hint_battery, R.string.hint_battery_do, onDismiss = { dismissed = true; prefs.edit().putBoolean("battery", true).apply() },
+    ) { launch(context, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)) }
+}
+
+@Composable
+private fun Hint(text: Int, action: Int, onDismiss: (() -> Unit)?, onAction: () -> Unit) {
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
+                Button(onAction) { Text(stringResource(action)) }
+                onDismiss?.let { TextButton(it) { Text(stringResource(R.string.not_now)) } }
+            }
+        }
+    }
 }
 
 @Composable
@@ -133,7 +179,7 @@ private fun TaskRow(task: Task, onDelete: () -> Unit) {
                     val bar = Modifier.fillMaxWidth().padding(top = 8.dp)
                     val color = MaterialTheme.colorScheme.secondary
                     val progress = task.progress
-                    if (task.state == TaskState.RUNNING && progress != null && progress > 0f) LinearProgressIndicator({ progress }, bar, color = color)
+                    if (task.state == TaskState.RUNNING && !task.waiting && progress != null && progress > 0f) LinearProgressIndicator({ progress }, bar, color = color)
                     else if (task.state != TaskState.QUEUED) LinearProgressIndicator(bar, color = color)
                 }
             }
@@ -158,7 +204,7 @@ private fun Action(icon: Int, label: Int, onClick: () -> Unit) = IconButton(onCl
 }
 
 @Composable
-private fun status(task: Task): String = when (task.state) {
+private fun status(task: Task): String = if (task.waiting) stringResource(R.string.state_waiting) else when (task.state) {
     TaskState.QUEUED -> stringResource(R.string.state_queued)
     TaskState.PROCESSING -> stringResource(R.string.state_processing)
     TaskState.RUNNING -> factLine(listOfNotNull(

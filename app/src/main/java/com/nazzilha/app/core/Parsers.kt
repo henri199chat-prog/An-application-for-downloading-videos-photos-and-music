@@ -40,15 +40,23 @@ object Links {
     fun extension(url: String): String =
         url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "").lowercase()
 
-    /** Sites whose posts are often photos, so the photo engine starts right away. */
-    fun isPhotoSite(url: String): Boolean {
+    private fun isOn(url: String, vararg sites: String): Boolean {
         val h = host(url) ?: return false
-        return listOf(
-            "instagram.com", "twitter.com", "x.com", "pinterest.", "pin.it", "reddit.com", "redd.it", "imgur.com",
-            "flickr.com", "tumblr.com", "bsky.app", "threads.net", "threads.com", "deviantart.com", "artstation.com",
-            "pixiv.net", "unsplash.com", "500px.com", "tiktok.com", "facebook.com", "vk.com", "weibo.com",
-        ).any { if (it.endsWith(".")) h.startsWith(it) || ".$it" in h else h == it || h.endsWith(".$it") }
+        return sites.any { if (it.endsWith(".")) h.startsWith(it) || ".$it" in h else h == it || h.endsWith(".$it") }
     }
+
+    /** Sites that only ever link to videos: no need to ask whether the link is a picture. */
+    fun isVideoSite(url: String) = isOn(
+        url, "youtube.com", "youtu.be", "dailymotion.com", "dai.ly", "vimeo.com", "twitch.tv", "kick.com", "soundcloud.com", "rumble.com", "bilibili.com",
+    )
+
+    /** Sites whose posts are often photos, so the photo engine starts right away. */
+    fun isPhotoSite(url: String) = isOn(
+        url, "instagram.com", "twitter.com", "x.com", "pinterest.", "pin.it", "reddit.com", "redd.it", "imgur.com",
+        "flickr.com", "tumblr.com", "bsky.app", "threads.net", "threads.com", "deviantart.com", "artstation.com",
+        "pixiv.net", "unsplash.com", "500px.com", "tiktok.com", "facebook.com", "vk.com", "weibo.com",
+        "snapchat.com", "behance.net", "vsco.co", "giphy.com", "tenor.com", "xiaohongshu.com", "xhslink.com",
+    )
 }
 
 object VideoParser {

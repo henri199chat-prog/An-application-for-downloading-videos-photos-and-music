@@ -20,6 +20,8 @@ data class Analysis(
     val infoFile: String? = null,
     /** 1-based position when this is one item of a multi-item post. */
     val playlistIndex: Int? = null,
+    /** The page a media file was found in, when the site only hands it out to visitors of that page. */
+    val referer: String? = null,
 ) {
     val isEmpty get() = videos.isEmpty() && audios.isEmpty() && images.isEmpty() && entries.isEmpty()
 }
